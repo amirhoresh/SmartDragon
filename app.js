@@ -471,7 +471,7 @@ const REVIEW_SESSION_COUNT = 5;
 
 const REVIEW_TESTS = {
   prev: {
-    label: 'מבחן קודם',
+    label: 'מבחן 14.10',
     icon: '📚',
     topics: ['סדר פעולות · מספרים גדולים', 'גורמים · ציר מספרים · שברים'],
   },
