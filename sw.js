@@ -1,10 +1,11 @@
 /* SmartDragon service worker — network-first so updates always reach the device
    when online, with a cached app shell as offline fallback. */
-const CACHE = 'smartdragon-v47';
+const CACHE = 'smartdragon-v48';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './geo.js',
   './app.js',
   './manifest.webmanifest',
   './icon.svg',

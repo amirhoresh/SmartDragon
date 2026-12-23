@@ -470,6 +470,11 @@ function renderGeometryMenu() {
 const REVIEW_SESSION_COUNT = 5;
 
 const REVIEW_TESTS = {
+  geo: {
+    label: 'גיאומטריה 30.12',
+    icon: '📐',
+    topics: ['מנסרות ופאונים · היקף ושטח', 'שטח פנים · נפח'],
+  },
   prev: {
     label: 'מבחן 14.10',
     icon: '📚',
@@ -491,6 +496,7 @@ function getReviewSessions(key) {
 }
 
 function buildReviewQueue(key) {
+  if (key === 'geo') return geoQueue();
   if (key === 'next') return shuffleInPlace([
     // 15 questions focused on Nov 17: fraction-as-quotient, colon comparison, numline
     'fracQuotient','fracQuotient','fracQuotient',
@@ -515,8 +521,10 @@ function makeReviewProblem(finalWin) {
   const type = round.reviewQueue[idx] || 'fractions';
   round.reviewQueueIdx = idx + 1;
   let p;
+  if (round.reviewKey === 'geo') p = makeGeoProblem(type, finalWin);
   const specificFracTypes = ['fracQuotient','compareColon','compareFrac','equiv','improper','wholeFrac'];
-  if (specificFracTypes.includes(type)) {
+  if (p) { /* geometry: already built */ }
+  else if (specificFracTypes.includes(type)) {
     p = buildFracNew(type);
     p.kind = 'frac'; p.tries = 0; p.locked = false; p.finalWin = finalWin;
   } else if (type === 'fractions') p = makeFractionProblem(finalWin);
@@ -549,7 +557,7 @@ function renderReviewMenu() {
     const sessions = getReviewSessions(key);
     const doneCount = sessions.filter(s => s.done).length;
     const badge = doneCount > 0 ? ` · ${doneCount}/${REVIEW_SESSION_COUNT} פגישות` : '';
-    const topicsHtml = t.topics.map(line => `<span class="btn-sub-line">${line}</span>`).join('');
+    const topicsHtml = (key === 'geo' ? t.topics : []).map(line => `<span class="btn-sub-line">${line}</span>`).join('');
     return `<button class="btn btn--big btn--has-sub review-test-btn" data-key="${key}">
       ${t.icon} ${t.label}<span style="font-size:.75em;opacity:.65">${badge}</span>
       <span class="btn-sub" style="display:flex;flex-direction:column;gap:2px;line-height:1.5">${topicsHtml}</span>
@@ -1074,6 +1082,8 @@ function renderRound() {
   if (round.mode === 'bignum') return renderBignum();
   if (round.mode === 'review') {
     const rt = problem.reviewType;
+    if (problem.kind === 'geo') return renderGeo();
+    if (problem.kind === 'frac') return renderFractions();
     if (rt === 'fractions') return renderFractions();
     if (rt === 'numline')   return renderNumline();
     if (rt === 'oporder')   return renderOpOrder();
