@@ -219,6 +219,47 @@ function geoNumeric(q, svg, answer, unit, mistakes, formula, calc) {
 }
 
 const GEO_MAKERS = {
+  isPyramid() { return geoIsQuestion(GEO_PYRAMID_CARDS, 'isPyr', 'פירמידה'); },
+  isPrism() { return geoIsQuestion(GEO_PRISM_CARDS, 'isPri', 'מנסרה'); },
+  countWord() {
+    const [kind, n] = geoFresh(['pyramid-6', 'prism-8', 'pyramid-4', 'prism-5', 'pyramid-8', 'prism-3', 'pyramid-5', 'prism-6'], 'word').split('-');
+    const N = Number(n), c = geoCounts({ kind, n: N });
+    const [what, value] = geoPick([['פאות במעטפת', N], ['פאות', c.faces], ['צלעות (מקצועות)', c.edges], ['קודקודים', c.vertices]]);
+    const name = kind === 'prism' ? PRI(N) : PYR(N);
+    const p = geoNumeric(`כמה ${what} יש ב${name}?`, '', value, '', [N, c.faces, c.edges, c.vertices],
+      'המעטפת היא כל הפאות חוץ מהבסיסים.', '');
+    p.explain = `${name}: ${ltr(N)} פאות במעטפת, ${ltr(c.faces)} פאות, ${ltr(c.edges)} צלעות, ${ltr(c.vertices)} קודקודים`;
+    return p;
+  },
+  byBase() {
+    const n = +geoFresh(['3', '4', '5', '6', '8'], 'base');
+    const prism = rand() < 0.5;
+    const right = prism ? PRI(n) : PYR(n);
+    const wrongBase = geoPick([3, 4, 5, 6, 8].filter((k) => k !== n));
+    const clue = prism ? '2 בסיסים' : 'בסיס אחד';
+    const shape = { 3: 'משולש', 4: 'מרובע', 5: 'מחומש', 6: 'משושה', 8: 'מתומן' }[n];
+    return geoText4(`לגוף יש ${clue} בצורת ${shape}, ${prism ? 'ופאות צדדיות שהן מלבנים' : 'ופאות צדדיות שהן משולשים'}. מה שמו?`,
+      right, [prism ? PYR(n) : PRI(n), PRI(wrongBase), PYR(wrongBase)], 'סוג הגוף לפי הפאות הצדדיות, והשם לפי הבסיס.');
+  },
+  define() {
+    const [q, right, wrong] = GEO_TERMS[geoFresh(Object.keys(GEO_TERMS), 'term')];
+    return geoText4(q, right, wrong, 'חשבי על תיבה: מה רואים ונוגעים בו?');
+  },
+  descPyramid() {
+    return geoText4('איזה תיאור מתאים לפירמידה?', 'בסיס אחד שהוא מצולע, ופאות משולשות שנפגשות בקודקוד ראש', [
+      'שני בסיסים זהים ומקבילים, ופאות מלבניות', 'בסיס עגול אחד וקודקוד ראש', 'שני בסיסים משולשים שנפגשים בקודקוד ראש',
+    ], 'כמה בסיסים יש? איזו צורה יש לפאות בצדדים?');
+  },
+  descPrism() {
+    return geoText4('איזה תיאור מתאים למנסרה ישרה?', 'שני בסיסים שהם מצולעים זהים ומקבילים, ופאות צד מלבניות', [
+      'בסיס אחד, ופאות משולשות שנפגשות בקודקוד', 'שני בסיסים עגולים ומשטח מעוגל', 'שני בסיסים בגדלים שונים, ופאות צד משולשות',
+    ], 'כמה בסיסים יש? איזו צורה יש לפאות בצדדים?');
+  },
+  descDiff() {
+    return geoText4('מה ההבדל בין מנסרה מחומשת לפירמידה מחומשת?', 'למנסרה 2 בסיסים ופאות מלבניות; לפירמידה בסיס 1 ופאות משולשות', [
+      'למנסרה בסיס מחומש ולפירמידה בסיס משולש', 'למנסרה 5 פאות ולפירמידה 10 פאות', 'אין הבדל, לשתיהן בסיס מחומש',
+    ], 'לשתיהן בסיס מחומש — מה שונה?');
+  },
   solidName() {
     const round3 = rand() < 0.25;
     const key = geoFresh(Object.keys(round3 ? GEO_ROUND : GEO_SOLIDS), 'name');
@@ -229,7 +270,7 @@ const GEO_MAKERS = {
     const options = shuffleInPlace([name, ...shuffleInPlace(all).slice(0, 3)]).map((n) => ({ v: n, label: n, correct: n === name }));
     return {
       q: 'איזה גוף זה?', svg: round3 ? geoRoundSVG(key) : geoSolidSVG(GEO_SOLIDS[key].make()), answer: name, options,
-      hint: 'במנסרה שני בסיסים זהים. בפירמידה בסיס אחד וקודקוד ראש.', explain: `זו ${name}`.replace('זו כדור', 'זה כדור').replace('זו גליל', 'זה גליל').replace('זו חרוט', 'זה חרוט'),
+      hint: 'במנסרה שני בסיסים זהים. בפירמידה בסיס אחד וקודקוד ראש.', explain: `זו ${name}${name === 'תיבה' || name === 'קובייה' ? ' (מנסרה מרובעת)' : ''}`.replace('זו כדור', 'זה כדור').replace('זו גליל', 'זה גליל').replace('זו חרוט', 'זה חרוט'),
     };
   },
   solidKind() {
@@ -249,7 +290,7 @@ const GEO_MAKERS = {
     const s = GEO_SOLIDS[key];
     const c = geoCounts(s);
     const what = geoPick(['faces', 'edges', 'vertices']);
-    const he = { faces: 'פאות', edges: 'מקצועות', vertices: 'קודקודים' }[what];
+    const he = { faces: 'פאות', edges: 'מקצועות (צלעות)', vertices: 'קודקודים' }[what];
     const p = geoNumeric(`כמה ${he} יש ל${s.he}?`, geoSolidSVG(s.make()), c[what], '',
       [c.faces, c.edges, c.vertices, c[what] - 2, c[what] + 2], 'הקווים המקווקווים נמצאים מאחור — גם אותם סופרים.', '');
     p.explain = `${s.he}: ${ltr(c.faces)} פאות, ${ltr(c.edges)} מקצועות, ${ltr(c.vertices)} קודקודים`;
@@ -284,7 +325,13 @@ const GEO_MAKERS = {
       (b * h) / 2, 'סמ״ר', [b * h, b + h, (b * h) / 2 + b], 'שטח משולש = בסיס כפול גובה, לחלק ב-2', `${b} × ${h} : 2`);
   },
   polyParaTrap() {
-    if (rand() < 0.5) {
+    const pick = rand();
+    if (pick < 0.25) {
+      const side = geoInt(5, 12), h = geoInt(3, side - 1);
+      return geoNumeric('מה שטח המעוין?', geoShape('90,45 215,45 170,150 45,150', geoHeight(90, 45, 150, h) + geoText(108, 176, side)),
+        side * h, 'סמ״ר', [4 * side, side * side, (side * h) / 2], 'מעוין הוא מקבילית: שטח = צלע כפול הגובה לצלע', `${side} × ${h}`);
+    }
+    if (pick < 0.6) {
       const b = geoInt(5, 14), h = geoInt(3, 10), side = h + geoInt(1, 3);
       return geoNumeric('מה שטח המקבילית?', geoShape('75,45 235,45 190,150 30,150', geoHeight(75, 45, 150, h) + geoText(110, 176, b) + geoText(38, 92, side)),
         b * h, 'סמ״ר', [b * side, 2 * (b + side), (b * h) / 2], 'שטח מקבילית = בסיס כפול הגובה לבסיס', `${b} × ${h}`);
@@ -306,6 +353,11 @@ const GEO_MAKERS = {
       'מלבן גדול פחות הפינה החסרה', `${W} × ${H} − ${cw} × ${ch}`);
   },
   polyPerim() {
+    if (rand() < 0.2) {
+      const a = geoInt(3, 12);
+      return geoNumeric('מה היקף המעוין?', geoShape('90,45 215,45 170,150 45,150', geoText(108, 176, a)),
+        4 * a, 'ס״מ', [2 * a, 3 * a, a * a], 'במעוין כל 4 הצלעות שוות', `4 × ${a}`);
+    }
     const [n, name] = geoPick([[3, 'משולש'], [5, 'מחומש'], [6, 'משושה'], [8, 'מתומן']]);
     const side = geoInt(3, 12);
     const pts = Array.from({ length: n }, (_, i) => {
@@ -371,6 +423,120 @@ const GEO_MAKERS = {
   },
 };
 
+// ---------- "prism or pyramid?" practice, built like the class exam ----------
+const GEO_BASE = { 3: 'משולשת', 4: 'מרובעת', 5: 'מחומשת', 6: 'משושה', 8: 'מתומנת' };
+
+function geoSolidsQueue() {
+  // names and types lead: 3 name, 2 type, 1 name-by-base; then pyramid/prism, counting and words
+  return shuffleInPlace([
+    'solidName', 'solidName', 'solidName',
+    'solidKind', 'solidKind',
+    'byBase',
+    'isPyramid', 'isPyramid',
+    'isPrism', 'isPrism',
+    'define',
+    'countWord', 'countWord',
+    geoPick(['descPyramid', 'descPrism', 'descDiff']),
+    'solidNet',
+  ]);
+}
+
+// lay a solid on its side
+const geoTip = (s) => ({ faces: s.faces, v: s.v.map(([x, y, z]) => [y, -x, z]) });
+// cut-off pyramid: a prism whose top is smaller than its base
+function geoFrustum(n, turn) {
+  const s = geoPrism(n, 1.3, 1.4, turn);
+  return { faces: s.faces, v: s.v.map((p, i) => (i < n ? p : [p[0] * 0.45, p[1], p[2] * 0.45])) };
+}
+// two pyramids glued base to base
+function geoDouble() {
+  const s = geoPyramid(4, 1.1, 2, 1.44);
+  const v = [...s.v.slice(0, 4).map(([x, , z]) => [x, 0, z]), [0, 1.2, 0], [0, -1.2, 0]];
+  return { v, faces: [0, 1, 2, 3].flatMap((i) => [[i, (i + 1) % 4, 4], [i, (i + 1) % 4, 5]]) };
+}
+
+// drawings with a dented base are listed point by point
+function geoFlatSVG(points, solid, dashed, extra = '') {
+  const line = (pair, hidden) => {
+    const [a, b] = pair.split('').map((c) => points[c]);
+    return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#7b4dff" stroke-width="${hidden ? 2 : 3.5}" stroke-linecap="round"${hidden ? ' stroke-dasharray="5 6" opacity=".6"' : ''}/>`;
+  };
+  return geoSVG(260, 200, dashed.map((p) => line(p, true)).join('') + solid.map((p) => line(p, false)).join('') + extra);
+}
+const geoStarPyramid = () => geoFlatSVG(
+  { n: [205, 18], a: [196, 80], e: [245, 102], b: [200, 110], s: [178, 180], c: [176, 108], w: [130, 84], d: [180, 76], P: [20, 108] },
+  ['na', 'ae', 'eb', 'bs', 'sc', 'cw', 'wd', 'dn', 'Pn', 'Pw', 'Ps'], ['Pe']);
+const geoDentedPrism = () => geoFlatSVG(
+  { A: [55, 45], B: [150, 48], C: [210, 90], D: [135, 70], E: [95, 105], a: [55, 120], b: [150, 123], c: [210, 165], d: [135, 145], e: [95, 180] },
+  ['AB', 'BC', 'CD', 'DE', 'EA', 'Aa', 'Cc', 'Dd', 'Ee', 'ae', 'ed', 'dc'], ['Bb', 'ab', 'bc']);
+const geoCurvedBase = () => geoFlatSVG(
+  { T: [130, 25], L: [40, 135], F: [140, 170], R: [225, 118] }, ['TL', 'TF', 'TR', 'LF', 'FR'], [],
+  '<path d="M40 135Q120 60 225 118" fill="none" stroke="#7b4dff" stroke-width="2" stroke-dasharray="5 6" opacity=".6"/>');
+
+const geoDraw = (key) => geoSolidSVG(GEO_SOLIDS[key].make());
+const PYR = (n) => `פירמידה ${GEO_BASE[n]}`;
+const PRI = (n) => `מנסרה ${GEO_BASE[n]}`;
+
+// [drawing, correct name or null when it is not one, why]
+const GEO_PYRAMID_CARDS = {
+  p3: [() => geoDraw('triPyr'), PYR(3), 'בסיס משולש וקודקוד ראש אחד'],
+  p4: [() => geoDraw('sqPyr'), PYR(4), 'בסיס מרובע וקודקוד ראש אחד'],
+  p6: [() => geoDraw('hexPyr'), PYR(6), 'בסיס משושה וקודקוד ראש אחד'],
+  lying: [() => geoSolidSVG(geoTip(geoPyramid(4, 1, 2.6, 0.5))), PYR(4), 'היא שוכבת על הצד, אבל הבסיס הוא המרובע'],
+  star: [geoStarPyramid, PYR(8), 'הבסיס הוא כוכב עם 8 צלעות, וכל הפאות האחרות נפגשות בקודקוד אחד'],
+  cut: [() => geoSolidSVG(geoFrustum(5, 1.21)), null, 'הראש חתוך: אין קודקוד ראש'],
+  double: [() => geoSolidSVG(geoDouble()), null, 'אלה שתי פירמידות מודבקות'],
+  curved: [geoCurvedBase, null, 'צלע אחת בבסיס עגולה, לכן הבסיס אינו מצולע'],
+  prism: [() => geoDraw('triPrism'), null, 'יש שני בסיסים, אז זו מנסרה'],
+};
+const GEO_PRISM_CARDS = {
+  box: [() => geoDraw('box'), `${PRI(4)} (תיבה)`, 'שני בסיסים מרובעים זהים ומקבילים'],
+  tri: [() => geoDraw('triPrism'), PRI(3), 'שני בסיסים משולשים זהים ומקבילים'],
+  hex: [() => geoDraw('hexPrism'), PRI(6), 'שני בסיסים משושים זהים ומקבילים'],
+  lying: [() => geoSolidSVG(geoTip(geoPrism(3, 1, 2.4, 0.3))), PRI(3), 'היא שוכבת, אבל שני המשולשים הם הבסיסים'],
+  dented: [geoDentedPrism, PRI(5), 'הבסיס הוא מחומש "שקוע" — וגם הוא מצולע'],
+  cut: [() => geoSolidSVG(geoFrustum(4, 0.5)), null, 'שני ה"בסיסים" בגדלים שונים'],
+  pyramid: [() => geoDraw('pentPyr'), null, 'יש בסיס אחד וקודקוד ראש, אז זו פירמידה'],
+  cylinder: [() => geoRoundSVG('cylinder'), null, 'הבסיסים עגולים, לא מצולעים'],
+  cone: [() => geoRoundSVG('cone'), null, 'יש לו בסיס עגול אחד, והוא לא פאון'],
+  sphere: [() => geoRoundSVG('sphere'), null, 'אין לו פאות, והוא לא פאון'],
+};
+
+// wording follows the class booklet: [question, answer, wrong answers]
+const GEO_TERMS = {
+  body: ['מה זה פאון?', 'גוף שכל הפאות שלו הן מצולעים', ['גוף שיש לו משטח עגול', 'צורה שטוחה עם צלעות ישרות', 'גוף שיש לו בסיס אחד בלבד']],
+  face: ['מה זו פאה?', 'משטח שטוח של הגוף', ['קו שבו נפגשות 2 פאות', 'נקודת מפגש של מקצועות', 'המרחב שבתוך הגוף']],
+  edge: ['מה זה מקצוע?', 'קו שבו נפגשות 2 פאות', ['משטח שטוח של הגוף', 'נקודת מפגש של מקצועות', 'האלכסון של הבסיס']],
+  vertex: ['מה זה קודקוד?', 'נקודת מפגש של מקצועות', ['קו שבו נפגשות 2 פאות', 'משטח שטוח של הגוף', 'אמצע הבסיס']],
+  base: ['מה זה בסיס?', 'הפאה שלפיה נותנים לגוף את שמו', ['תמיד הפאה שנמצאת למטה', 'כל פאה שהיא מלבן', 'המקצוע הארוך ביותר']],
+  side: ['מה הן פאות צדדיות?', 'כל הפאות חוץ מהבסיסים', ['רק הפאות שרואים בציור', 'הבסיסים של הגוף', 'המקצועות המקווקווים']],
+  dash: ['מה מסמן קו מקווקו בשרטוט של גוף?', 'מקצוע מוסתר', ['מקצוע שלא קיים', 'גובה הגוף', 'אלכסון']],
+  round: ['אילו גופים אינם פאונים?', 'כדור, חרוט וגליל', ['תיבה, קובייה ומנסרה', 'פירמידה, חרוט ותיבה', 'מנסרה ופירמידה']],
+};
+
+function geoIsQuestion(cards, tag, word) {
+  const [draw, name, why] = cards[geoFresh(Object.keys(cards), tag)];
+  const no = `לא ${word}`;
+  const answer = name || no;
+  const others = [...new Set(Object.values(cards).map((c) => c[1]).filter((n) => n && n !== answer))];
+  const wrong = shuffleInPlace(others).slice(0, name ? 2 : 3);
+  if (name) wrong.push(no);
+  return {
+    q: `האם זו ${word}? אם כן — מה שמה המלא?`, svg: draw(), answer,
+    options: shuffleInPlace([answer, ...wrong]).map((n) => ({ v: n, label: n, correct: n === answer })),
+    hint: word === 'פירמידה' ? 'פירמידה: בסיס אחד שהוא מצולע, והפאות האחרות משולשים שנפגשים בקודקוד אחד.'
+      : 'מנסרה: שני בסיסים שהם מצולעים זהים ומקבילים.',
+    explain: `${answer} — ${why}`,
+  };
+}
+
+function geoText4(q, right, wrong, hint) {
+  return {
+    q, svg: '', answer: right, wide: true, hint, explain: right,
+    options: shuffleInPlace([right, ...wrong]).map((t) => ({ v: t, label: t, correct: t === right })),
+  };
+}
+
 // length (front), height (side), width (depth) — labelled box
 function geoBoxSVG(len, height, width) {
   return geoSolidSVG(geoBox(2.1, 1.3, 1.2), [
@@ -408,6 +574,7 @@ function renderGeo() {
     b.onclick = () => chooseGeo(o, b);
     view.querySelector('#answers').appendChild(b);
   });
+  if (p.wide) view.querySelector('#answers').classList.add('geo-wide');
 }
 
 function chooseGeo(o, btn) {
